@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDM Network Diagram – Critical Path | 105 Hari Kerja</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: #f0f0f0;
+  background-image: radial-gradient(circle, rgba(0,0,0,0.12) 1px, transparent 1px);
+  background-size: 22px 22px;
+  font-family: 'Inter', -apple-system, sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  color: #111;
+}
+
+/* ── Top Bar ── */
+#topbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 52px;
+  background: rgba(255,255,255,0.95);
+  border-bottom: 1px solid rgba(0,0,0,0.08);
+  backdrop-filter: blur(8px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  gap: 16px;
+}
+
+#topbar h1 {
+  font-size: 13px;
+  font-weight: 600;
+  color: #111;
+  white-space: nowrap;
+  letter-spacing: -0.1px;
+}
+
+#topbar h2 {
+  font-size: 12px;
+  color: #888;
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.leg {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #555;
+  padding: 4px 9px;
+  background: #f5f5f5;
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: 999px;
+}
+
+.leg-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.leg-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #f5f5f5;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(0,0,0,0.08);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #888;
+}
+
+/* ── Canvas wrapper ── */
+#wrapper {
+  position: fixed;
+  inset: 0;
+  top: 52px;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+}
+#wrapper.grabbing { cursor: grabbing; }
+
+#canvas { position: absolute; transform-origin: 0 0; }
+
+/* ── NODE — base ── */
+.node {
+  position: absolute;
+  width: 192px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid rgba(0,0,0,0.1);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.06);
+  transition: box-shadow .15s ease, transform .15s ease;
+}
+
+.node:hover {
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1), 0 8px 24px rgba(0,0,0,0.12);
+  transform: translateY(-2px);
+  z-index: 10;
+}
+
+/* Header row */
+.node-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px 5px;
+  border-bottom: 1px solid rgba(0,0,0,0.07);
+}
+
+.node-id-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+  line-height: 1;
+}
+
+/* Critical badge */
+.node-cr .node-id-badge { background: #ffeaea; color: #c0392b; }
+/* Non-critical badge */
+.node-nc .node-id-badge { background: #f0f0f0; color: #777; }
+
+/* Float pill */
+.node-float-pill {
+  font-size: 9px;
+  font-weight: 600;
+  padding: 1.5px 5px;
+  border-radius: 999px;
+  line-height: 1.3;
+}
+.node-cr .node-float-pill { background: #ffeaea; color: #c0392b; }
+.node-nc .node-float-pill { background: #f0f0f0; color: #999; }
+
+/* Body */
+.node-body {
+  padding: 7px 10px 8px;
+  font-size: 9px;
+  font-weight: 400;
+  color: #333;
+  line-height: 1.45;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid rgba(0,0,0,0.07);
+  border-left: 2.5px solid transparent;
+}
+.node-cr .node-body { border-left-color: #e74c3c; }
+.node-nc .node-body { border-left-color: #bbb; }
+
+/* Footer row: ES | Dur | EF  /  LS | Float | LF */
+.node-footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  font-size: 9.5px;
+  font-weight: 500;
+}
+
+.node-footer-top, .node-footer-bot {
+  display: contents;
+}
+
+.nf-cell {
+  text-align: center;
+  padding: 4px 2px;
+  border-right: 1px solid rgba(0,0,0,0.07);
+  line-height: 1;
+}
+.nf-cell:last-child { border-right: none; }
+
+/* top row = ES/Dur/EF */
+.nf-top { color: #1a88d0; background: #f7fbff; }
+/* separator */
+.nf-sep { grid-column: 1/-1; height: 1px; background: rgba(0,0,0,0.07); }
+/* bot row = LS/Float/LF */
+.nf-bot { color: #7c5bb5; background: #faf8ff; }
+
+/* Critical path: accent footer */
+.node-cr .nf-top { background: #fff5f5; color: #c0392b; }
+.node-cr .nf-bot { background: #fff5f5; color: #8e4040; }
+
+/* ── Phase labels ── */
+.phase-tag {
+  position: absolute;
+  background: rgba(30,30,30,0.72);
+  color: #f5f5f5;
+  font-size: 8px;
+  font-weight: 700;
+  padding: 2.5px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  letter-spacing: .7px;
+  text-transform: uppercase;
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255,255,255,0.1);
+}
+
+/* ── SVG arrows ── */
+#arrows {
+  position: absolute;
+  top: 0; left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* ── Zoom Controls ── */
+#zbar {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: rgba(255,255,255,0.95);
+  border: 1px solid rgba(0,0,0,0.1);
+  border-radius: 10px;
+  padding: 4px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.zbtn {
+  width: 30px; height: 30px;
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 13px;
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  color: #555;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .12s ease;
+}
+.zbtn:hover { background: #f0f0f0; color: #111; }
+
+/* ── Hint ── */
+#hint {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 999;
+  font-size: 11px;
+  font-weight: 400;
+  color: #888;
+  background: rgba(255,255,255,0.93);
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(0,0,0,0.08);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+}
+
+/* ── Tooltip ── */
+#tip {
+  position: fixed;
+  background: rgba(15,15,15,0.92);
+  color: #f5f5f5;
+  padding: 10px 13px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 400;
+  max-width: 280px;
+  pointer-events: none;
+  z-index: 2000;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+  display: none;
+  line-height: 1.6;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+
+@media (max-width: 1080px) {
+  #topbar { height: 86px; align-items: flex-start; flex-direction: column; padding: 10px 14px; gap: 7px; }
+  #topbar > div:first-child { width: 100%; display: flex; gap: 8px; }
+  .legend { margin-left: 0; width: 100%; overflow-x: auto; }
+  #hint { display: none; }
+}
+@media (max-width: 640px) {
+  #topbar h2 { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div>
+    <h1>Network Diagram (PDM) — Critical Path Method</h1>
+    <h2>Total Durasi: 105 Hari Kerja &nbsp;·&nbsp; 50 Aktivitas &nbsp;·&nbsp; Scroll/Drag untuk navigasi</h2>
+  </div>
+  <div class="legend">
+    <div class="leg"><div class="leg-dot" style="background:#e74c3c;"></div>Critical Path (Float=0)</div>
+    <div class="leg"><div class="leg-dot" style="background:#bbb;"></div>Non-Critical (Float&gt;0)</div>
+    <div class="leg-box">
+      <span style="color:#1a88d0;">ES · Dur · EF</span>
+      <span style="color:#ccc;">|</span>
+      <span style="color:#7c5bb5;">LS · Float · LF</span>
+    </div>
+  </div>
+</div>
+
+<div id="wrapper">
+  <div id="canvas">
+    <svg id="arrows"></svg>
+  </div>
+</div>
+
+<div id="zbar">
+  <button class="zbtn" id="zin">+</button>
+  <button class="zbtn" id="zout">−</button>
+  <button class="zbtn" id="zfit" style="font-size:10px;">FIT</button>
+  <button class="zbtn" id="zrst" style="font-size:10px;">↺</button>
+</div>
+<div id="hint">🖱 Drag to pan · Scroll to zoom · Hover node for detail</div>
+<div id="tip"></div>
+
+<script>
+const activities = [
+  { id:4, name:"Mengidentifikasi latar belakang & merumuskan permasalahan proyek", dur:3, es:0, ef:3, ls:0, lf:3, float:0 },
+  { id:5, name:"Menetapkan tujuan, ruang lingkup, serta batasan sistem", dur:3, es:3, ef:6, ls:3, lf:6, float:0 },
+  { id:6, name:"Mendefinisikan jumlah inkremen serta lingkup setiap inkremen", dur:3, es:6, ef:9, ls:6, lf:9, float:0 },
+  { id:8, name:"Inisialisasi repositori GitHub & struktur folder proyek", dur:2, es:6, ef:8, ls:103, lf:105, float:97 },
+  { id:9, name:"Mengajukan permohonan akses sistem existing ke pihak mitra", dur:3, es:9, ef:12, ls:102, lf:105, float:93 },
+  { id:11, name:"Pengumpulan kebutuhan bersama pemangku kepentingan (HCM)", dur:2, es:9, ef:11, ls:9, lf:11, float:0 },
+  { id:12, name:"Menganalisis sistem rekrutmen yang sedang berjalan (as-is)", dur:2, es:11, ef:13, ls:11, lf:13, float:0 },
+  { id:13, name:"Mengidentifikasi permasalahan proses penyaringan kandidat", dur:2, es:13, ef:15, ls:13, lf:15, float:0 },
+  { id:14, name:"Menentukan kebutuhan fungsional sistem penyaringan", dur:2, es:15, ef:17, ls:15, lf:17, float:0 },
+  { id:15, name:"Menentukan kebutuhan nonfungsional sistem", dur:1, es:16, ef:17, ls:104, lf:105, float:88 },
+  { id:18, name:"Mengkaji metode pendukung keputusan yang relevan", dur:3, es:17, ef:20, ls:17, lf:20, float:0 },
+  { id:19, name:"Membandingkan metode dalam domain permasalahan penyaringan", dur:3, es:20, ef:23, ls:20, lf:23, float:0 },
+  { id:20, name:"Menentukan metode pendukung keputusan yang akan digunakan", dur:2, es:23, ef:25, ls:23, lf:25, float:0 },
+  { id:21, name:"Mendefinisikan kriteria penilaian berbasis formulir", dur:2, es:25, ef:27, ls:25, lf:27, float:0 },
+  { id:22, name:"Membuat simulasi penilaian skor secara manual (menyeluruh)", dur:3, es:27, ef:30, ls:27, lf:30, float:0 },
+  { id:23, name:"Simulasi penilaian skor dengan data riil & validasi hasil", dur:2, es:30, ef:32, ls:30, lf:32, float:0 },
+  { id:27, name:"Mengidentifikasi entitas data beserta atributnya", dur:2, es:32, ef:34, ls:95, lf:97, float:63 },
+  { id:28, name:"Merancang diagram hubungan entitas (ERD)", dur:3, es:34, ef:37, ls:97, lf:100, float:63 },
+  { id:29, name:"Merancang skema tabel & hubungan antar tabel", dur:3, es:37, ef:40, ls:100, lf:103, float:63 },
+  { id:30, name:"Melakukan normalisasi skema tabel basis data", dur:2, es:40, ef:42, ls:103, lf:105, float:63 },
+  { id:31, name:"Mengidentifikasi alur navigasi pengguna HCM & pelamar", dur:2, es:32, ef:34, ls:32, lf:34, float:0 },
+  { id:32, name:"Mengidentifikasi kebutuhan pengisian data terstruktur", dur:2, es:34, ef:36, ls:34, lf:36, float:0 },
+  { id:33, name:"Merancang wireframe tingkat rendah HCM & pelamar", dur:3, es:36, ef:39, ls:36, lf:39, float:0 },
+  { id:34, name:"Merancang wireframe tingkat tinggi (mockup) HCM & pelamar", dur:4, es:39, ef:43, ls:39, lf:43, float:0 },
+  { id:35, name:"Tinjauan & validasi mockup bersama pemangku kepentingan", dur:3, es:43, ef:46, ls:43, lf:46, float:0 },
+  { id:37, name:"Menyiapkan proyek NestJS & struktur folder backend", dur:1, es:46, ef:47, ls:46, lf:47, float:0 },
+  { id:38, name:"Konfigurasi koneksi & migrasi basis data PostgreSQL", dur:2, es:47, ef:49, ls:47, lf:49, float:0 },
+  { id:39, name:"Implementasi API pengelolaan lowongan kerja", dur:3, es:49, ef:52, ls:49, lf:52, float:0 },
+  { id:40, name:"Implementasi API pengajuan formulir lamaran", dur:2, es:52, ef:54, ls:52, lf:54, float:0 },
+  { id:41, name:"Implementasi API pengelolaan data formulir pelamar", dur:3, es:54, ef:57, ls:54, lf:57, float:0 },
+  { id:42, name:"Implementasi API penerimaan & penyimpanan data formulir", dur:2, es:57, ef:59, ls:57, lf:59, float:0 },
+  { id:43, name:"Menyiapkan proyek Vue.js 3 & struktur folder frontend", dur:1, es:46, ef:47, ls:52, lf:53, float:6 },
+  { id:44, name:"Implementasi halaman formulir pengisian HCM (pembuatan lowongan)", dur:2, es:47, ef:49, ls:53, lf:55, float:6 },
+  { id:45, name:"Implementasi halaman formulir pengisian pelamar", dur:2, es:49, ef:51, ls:55, lf:57, float:6 },
+  { id:46, name:"Implementasi validasi masukan & aturan bidang pada formulir", dur:2, es:51, ef:53, ls:57, lf:59, float:6 },
+  { id:48, name:"Uji integrasi antarmuka frontend Vue.js dengan REST API NestJS", dur:3, es:59, ef:62, ls:59, lf:62, float:0 },
+  { id:52, name:"Menyiapkan proyek FastAPI & struktur folder layanan scoring", dur:2, es:62, ef:64, ls:62, lf:64, float:0 },
+  { id:53, name:"Implementasi fungsi perhitungan bobot berdasarkan peringkat", dur:3, es:64, ef:67, ls:64, lf:67, float:0 },
+  { id:54, name:"Implementasi normalisasi nilai kriteria dari data mentah", dur:2, es:67, ef:69, ls:67, lf:69, float:0 },
+  { id:55, name:"Implementasi fungsi perhitungan skor terbobot per kriteria", dur:3, es:69, ef:72, ls:69, lf:72, float:0 },
+  { id:56, name:"Implementasi perhitungan perangkingan kandidat", dur:2, es:72, ef:74, ls:72, lf:74, float:0 },
+  { id:57, name:"Implementasi endpoint API layanan penilaian skor (FastAPI)", dur:2, es:74, ef:76, ls:74, lf:76, float:0 },
+  { id:59, name:"Integrasi layanan scoring via API gateway ke backend NestJS", dur:3, es:76, ef:79, ls:76, lf:79, float:0 },
+  { id:60, name:"Implementasi halaman tampilan perangkingan kandidat & skor", dur:4, es:53, ef:57, ls:75, lf:79, float:22 },
+  { id:62, name:"Pengujian alur menyeluruh: formulir → scoring → perangkingan", dur:4, es:79, ef:83, ls:79, lf:83, float:0 },
+  { id:66, name:"Menyusun kasus uji black-box berdasarkan kebutuhan fungsional", dur:2, es:83, ef:85, ls:83, lf:85, float:0 },
+  { id:67, name:"Melaksanakan pengujian fungsional seluruh fungsionalitas sistem", dur:3, es:85, ef:88, ls:85, lf:88, float:0 },
+  { id:68, name:"Mendokumentasikan hasil pengujian & cacat yang ditemukan", dur:2, es:87, ef:89, ls:87, lf:89, float:0 },
+  { id:69, name:"Memperbaiki cacat & bug dari hasil pengujian black-box", dur:2, es:89, ef:91, ls:89, lf:91, float:0 },
+  { id:71, name:"Menyiapkan skenario UAT bagi pengguna HCM & pelamar simulasi", dur:3, es:84, ef:87, ls:88, lf:91, float:4 },
+  { id:72, name:"Melaksanakan UAT bersama pengguna akhir", dur:2, es:91, ef:93, ls:91, lf:93, float:0 },
+  { id:73, name:"Mendokumentasikan umpan balik serta catatan hasil UAT", dur:2, es:93, ef:95, ls:93, lf:95, float:0 },
+  { id:77, name:"Penyiapan lingkungan produksi (VPS, Nginx, variabel, PostgreSQL)", dur:2, es:95, ef:97, ls:95, lf:97, float:0 },
+  { id:78, name:"Deployment layanan backend utama (NestJS)", dur:2, es:97, ef:99, ls:97, lf:99, float:0 },
+  { id:79, name:"Deployment layanan penilaian skor (FastAPI)", dur:1, es:97, ef:98, ls:98, lf:99, float:1 },
+  { id:80, name:"Deployment frontend (Vue.js)", dur:1, es:97, ef:98, ls:98, lf:99, float:1 },
+  { id:81, name:"Verifikasi sistem di lingkungan produksi (smoke test)", dur:2, es:99, ef:101, ls:99, lf:101, float:0 },
+  { id:85, name:"Menyusun dokumen BAST (berita acara serah terima sistem)", dur:2, es:101, ef:103, ls:101, lf:103, float:0 },
+  { id:86, name:"Melaksanakan serah terima sistem kepada pihak mitra", dur:1, es:103, ef:104, ls:103, lf:104, float:0 },
+  { id:87, name:"Menandatangani dokumen serah terima dengan pihak mitra", dur:1, es:104, ef:105, ls:104, lf:105, float:0 },
+];
+
+const gridPos = {
+  4:{col:0,row:0}, 5:{col:1,row:0}, 6:{col:2,row:0},
+  8:{col:1,row:-1}, 9:{col:2,row:-1},
+  11:{col:3,row:0}, 12:{col:4,row:0}, 13:{col:5,row:0},
+  14:{col:6,row:0}, 15:{col:6,row:-1},
+  18:{col:7,row:0}, 19:{col:8,row:0}, 20:{col:9,row:0},
+  21:{col:10,row:0}, 22:{col:11,row:0}, 23:{col:12,row:0},
+  27:{col:13,row:1}, 28:{col:14,row:1}, 29:{col:15,row:1}, 30:{col:16,row:1},
+  31:{col:13,row:0}, 32:{col:14,row:0}, 33:{col:15,row:0},
+  34:{col:16,row:0}, 35:{col:17,row:0},
+  37:{col:18,row:0}, 38:{col:19,row:0}, 39:{col:20,row:0},
+  40:{col:21,row:0}, 41:{col:22,row:0}, 42:{col:23,row:0},
+  43:{col:18,row:1}, 44:{col:19,row:1}, 45:{col:20,row:1},
+  46:{col:21,row:1}, 60:{col:22,row:1},
+  48:{col:24,row:0}, 52:{col:25,row:0}, 53:{col:26,row:0},
+  54:{col:27,row:0}, 55:{col:28,row:0}, 56:{col:29,row:0},
+  57:{col:30,row:0}, 59:{col:31,row:0}, 62:{col:32,row:0},
+  66:{col:33,row:0}, 67:{col:34,row:0}, 68:{col:35,row:0},
+  69:{col:36,row:0}, 71:{col:34,row:1},
+  72:{col:37,row:0}, 73:{col:38,row:0},
+  77:{col:39,row:0}, 78:{col:40,row:0},
+  79:{col:40,row:1}, 80:{col:40,row:2},
+  81:{col:41,row:0},
+  85:{col:42,row:0}, 86:{col:43,row:0}, 87:{col:44,row:0},
+};
+
+const connections = [
+  {from:4,to:5,critical:true},{from:5,to:6,critical:true},{from:5,to:8,critical:false},
+  {from:6,to:9,critical:false},{from:6,to:11,critical:true},
+  {from:11,to:12,critical:true},{from:12,to:13,critical:true},{from:13,to:14,critical:true},
+  {from:14,to:15,critical:false},{from:14,to:18,critical:true},
+  {from:18,to:19,critical:true},{from:19,to:20,critical:true},{from:20,to:21,critical:true},
+  {from:21,to:22,critical:true},{from:22,to:23,critical:true},
+  {from:23,to:27,critical:false},{from:23,to:31,critical:true},
+  {from:27,to:28,critical:false},{from:28,to:29,critical:false},{from:29,to:30,critical:false},
+  {from:31,to:32,critical:true},{from:32,to:33,critical:true},{from:33,to:34,critical:true},
+  {from:34,to:35,critical:true},{from:35,to:37,critical:true},
+  {from:37,to:38,critical:true},{from:37,to:43,critical:false},
+  {from:38,to:39,critical:true},{from:39,to:40,critical:true},{from:40,to:41,critical:true},
+  {from:41,to:42,critical:true},
+  {from:43,to:44,critical:false},{from:44,to:45,critical:false},{from:45,to:46,critical:false},
+  {from:42,to:48,critical:true},{from:46,to:48,critical:false},{from:46,to:60,critical:false},
+  {from:48,to:52,critical:true},{from:52,to:53,critical:true},{from:53,to:54,critical:true},
+  {from:54,to:55,critical:true},{from:55,to:56,critical:true},{from:56,to:57,critical:true},
+  {from:57,to:59,critical:true},{from:59,to:62,critical:true},{from:60,to:62,critical:false},
+  {from:62,to:66,critical:true},{from:66,to:67,critical:true},{from:67,to:68,critical:true},
+  {from:68,to:69,critical:true},{from:66,to:71,critical:false},{from:71,to:72,critical:false},
+  {from:69,to:72,critical:true},{from:72,to:73,critical:true},
+  {from:73,to:77,critical:true},{from:77,to:78,critical:true},
+  {from:77,to:79,critical:false},{from:77,to:80,critical:false},
+  {from:78,to:81,critical:true},{from:79,to:81,critical:false},{from:80,to:81,critical:false},
+  {from:81,to:85,critical:true},{from:85,to:86,critical:true},{from:86,to:87,critical:true},
+];
+
+const phases = [
+  {label:"1 · INISIASI",cols:[0,2],rows:[-1,0],color:"#1a4a6b"},
+  {label:"2 · KEBUTUHAN & ANALISIS",cols:[3,12],rows:[0,0],color:"#1a5e36"},
+  {label:"3 · DESAIN DB",cols:[13,16],rows:[1,1],color:"#7a4400"},
+  {label:"4 · DESAIN UI",cols:[13,17],rows:[0,0],color:"#5b1e8a"},
+  {label:"5 · BACKEND DEV",cols:[18,23],rows:[0,0],color:"#8b1a2e"},
+  {label:"6 · FRONTEND DEV",cols:[18,21],rows:[1,1],color:"#185c2e"},
+  {label:"7 · INTEGRASI & SCORING",cols:[22,32],rows:[0,1],color:"#0a4f7a"},
+  {label:"8 · PENGUJIAN",cols:[33,38],rows:[0,1],color:"#7a5200"},
+  {label:"9 · DEPLOYMENT",cols:[39,41],rows:[0,2],color:"#1a2e50"},
+  {label:"10 · PENUTUPAN",cols:[42,44],rows:[0,0],color:"#2c2c2c"},
+];
+
+const NW=192, NH=110, GH=56, GV=72;
+const SX=NW+GH, SY=NH+GV;
+const PAD=40;
+
+function rowY(r) {
+  if(r===-1) return 80;
+  if(r===0) return 80+SY;
+  if(r===1) return 80+2*SY;
+  return 80+3*SY;
+}
+
+const actMap={};
+activities.forEach(a=>actMap[a.id]=a);
+
+const maxCol=Math.max(...Object.values(gridPos).map(p=>p.col));
+const maxRow=Math.max(...Object.values(gridPos).map(p=>p.row));
+const CW=PAD*2+(maxCol+1)*SX;
+const CH=rowY(maxRow)+NH+60;
+
+const canvas=document.getElementById('canvas');
+canvas.style.width=CW+'px';
+canvas.style.height=CH+'px';
+
+// Phase labels
+phases.forEach(ph=>{
+  const x1=PAD+ph.cols[0]*SX-4;
+  const y1=rowY(ph.rows[0])-24;
+  const div=document.createElement('div');
+  div.className='phase-tag';
+  div.style.left=x1+'px';
+  div.style.top=y1+'px';
+  div.style.background=ph.color;
+  div.textContent=ph.label;
+  canvas.appendChild(div);
+});
+
+// Render nodes
+activities.forEach(act=>{
+  const p=gridPos[act.id];
+  const x=PAD+p.col*SX;
+  const y=rowY(p.row);
+  const isCr=act.float===0;
+  const div=document.createElement('div');
+  div.className='node '+(isCr?'node-cr':'node-nc');
+  div.style.left=x+'px';
+  div.style.top=y+'px';
+
+  div.innerHTML=
+    `<div class="node-header">
+      <span class="node-id-badge">#${act.id}</span>
+      <span class="node-float-pill">Float: ${act.float}</span>
+    </div>
+    <div class="node-body">${act.name}</div>
+    <div class="node-footer">
+      <div class="nf-cell nf-top">${act.es}</div>
+      <div class="nf-cell nf-top">${act.dur}d</div>
+      <div class="nf-cell nf-top">${act.ef}</div>
+      <div class="nf-sep"></div>
+      <div class="nf-cell nf-bot">${act.ls}</div>
+      <div class="nf-cell nf-bot">${act.float}</div>
+      <div class="nf-cell nf-bot">${act.lf}</div>
+    </div>`;
+
+  div.addEventListener('mouseenter',e=>{
+    const tip=document.getElementById('tip');
+    tip.innerHTML=`<b>#${act.id}</b> — ${act.name}<br>ES=${act.es} | EF=${act.ef} | Dur=${act.dur}d<br>LS=${act.ls} | LF=${act.lf} | Float=<b style="color:${act.float===0?'#f87171':'#fcd34d'}">${act.float}</b>`;
+    tip.style.display='block';
+  });
+  div.addEventListener('mousemove',e=>{
+    const tip=document.getElementById('tip');
+    tip.style.left=(e.clientX+14)+'px';
+    tip.style.top=(e.clientY-10)+'px';
+  });
+  div.addEventListener('mouseleave',()=>{document.getElementById('tip').style.display='none';});
+  canvas.appendChild(div);
+});
+
+// SVG arrows
+const svgEl=document.getElementById('arrows');
+svgEl.setAttribute('width',CW);
+svgEl.setAttribute('height',CH);
+svgEl.setAttribute('viewBox',`0 0 ${CW} ${CH}`);
+
+// Arrow marker
+const defs=document.createElementNS('http://www.w3.org/2000/svg','defs');
+defs.innerHTML=`
+  <marker id="arrow-cr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+    <path d="M2 1L8 5L2 9" fill="none" stroke="#e74c3c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+  <marker id="arrow-nc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+    <path d="M2 1L8 5L2 9" fill="none" stroke="#bbb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>`;
+svgEl.appendChild(defs);
+
+function nodeRect(id){
+  const p=gridPos[id];
+  const x=PAD+p.col*SX,y=rowY(p.row);
+  return {
+    x,y,r:x+NW,b:y+NH,cx:x+NW/2,cy:y+NH/2,
+    top:{x:x+NW/2,y:y},bot:{x:x+NW/2,y:y+NH},
+    right:{x:x+NW,y:y+NH/2},left:{x,y:y+NH/2}
+  };
+}
+
+function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
+
+function drawConnector(start,end,color,width,markerId){
+  const dx=end.x-start.x,dy=end.y-start.y;
+  const absDx=Math.abs(dx),absDy=Math.abs(dy);
+  let c1x,c1y,c2x,c2y;
+  if(absDx>=absDy){
+    const bend=clamp(absDx*0.46,28,94);
+    c1x=start.x+Math.sign(dx||1)*bend; c1y=start.y;
+    c2x=end.x-Math.sign(dx||1)*bend; c2y=end.y;
+  } else {
+    const bend=clamp(absDy*0.46,28,94);
+    c1x=start.x; c1y=start.y+Math.sign(dy||1)*bend;
+    c2x=end.x; c2y=end.y-Math.sign(dy||1)*bend;
+  }
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('d',`M ${start.x} ${start.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${end.x} ${end.y}`);
+  path.setAttribute('fill','none');
+  path.setAttribute('stroke',color);
+  path.setAttribute('stroke-width',width);
+  path.setAttribute('stroke-linecap','round');
+  path.setAttribute('marker-end',`url(#${markerId})`);
+  svgEl.appendChild(path);
+
+  // terminal dot at start
+  const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  dot.setAttribute('cx',start.x); dot.setAttribute('cy',start.y);
+  dot.setAttribute('r','3'); dot.setAttribute('fill',color);
+  svgEl.appendChild(dot);
+}
+
+function drawArrow(fromId,toId,critical){
+  const fr=nodeRect(fromId),to=nodeRect(toId);
+  const fp=gridPos[fromId],tp=gridPos[toId];
+  const color=critical?'#e74c3c':'#c0c0c0';
+  const w=critical?2:1.5;
+  const markerId=critical?'arrow-cr':'arrow-nc';
+  const dc=tp.col-fp.col,dr=tp.row-fp.row;
+  let start,end;
+  if(dr===0){ start=fr.right; end=to.left; }
+  else if(dc===0&&dr>0){ start=fr.bot; end=to.top; }
+  else if(dc===0&&dr<0){ start=fr.top; end=to.bot; }
+  else { start=fr.right; end=to.left; }
+  drawConnector(start,end,color,w,markerId);
+}
+
+connections.filter(c=>!c.critical).forEach(c=>drawArrow(c.from,c.to,false));
+connections.filter(c=>c.critical).forEach(c=>drawArrow(c.from,c.to,true));
+
+// Pan / Zoom
+const wrapper=document.getElementById('wrapper');
+let scale=0.56,tx=0,ty=0;
+let drag=false,ox=0,oy=0,stx=0,sty=0;
+
+function applyT(){canvas.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;}
+applyT();
+
+wrapper.addEventListener('mousedown',e=>{
+  drag=true;ox=e.clientX;oy=e.clientY;stx=tx;sty=ty;
+  wrapper.classList.add('grabbing');
+});
+window.addEventListener('mousemove',e=>{
+  if(!drag)return;
+  tx=stx+(e.clientX-ox);ty=sty+(e.clientY-oy);applyT();
+});
+window.addEventListener('mouseup',()=>{drag=false;wrapper.classList.remove('grabbing');});
+
+wrapper.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const d=e.deltaY>0?-0.07:0.07;
+  const ns=Math.min(2.5,Math.max(0.12,scale+d));
+  const rect=wrapper.getBoundingClientRect();
+  const mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  tx=mx-(mx-tx)*(ns/scale);ty=my-(my-ty)*(ns/scale);
+  scale=ns;applyT();
+},{passive:false});
+
+let ltp=null;
+wrapper.addEventListener('touchstart',e=>{if(e.touches.length===1){ltp={x:e.touches[0].clientX,y:e.touches[0].clientY,tx,ty};}});
+wrapper.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  if(e.touches.length===1&&ltp){
+    tx=ltp.tx+(e.touches[0].clientX-ltp.x);ty=ltp.ty+(e.touches[0].clientY-ltp.y);applyT();
+  }
+},{passive:false});
+
+function zoom(d){
+  const ns=Math.min(2.5,Math.max(0.12,scale+d));
+  const cx=wrapper.offsetWidth/2,cy=wrapper.offsetHeight/2;
+  tx=cx-(cx-tx)*(ns/scale);ty=cy-(cy-ty)*(ns/scale);
+  scale=ns;applyT();
+}
+function fitAll(){
+  const ww=wrapper.offsetWidth,wh=wrapper.offsetHeight;
+  const ns=Math.min(ww/(CW+20),wh/(CH+20),1.0);
+  scale=ns;tx=(ww-CW*ns)/2;ty=(wh-CH*ns)/2;applyT();
+}
+function resetView(){scale=0.56;tx=0;ty=0;applyT();}
+
+document.getElementById('zin').onclick=()=>zoom(0.12);
+document.getElementById('zout').onclick=()=>zoom(-0.12);
+document.getElementById('zfit').onclick=fitAll;
+document.getElementById('zrst').onclick=resetView;
+</script>
+</body>
+</html>
